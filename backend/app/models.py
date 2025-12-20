@@ -4,7 +4,7 @@ from enum import Enum
 from datetime import datetime
 import uuid
 
-# Enums for strong typing
+# --- Enums (Value Objects) ---
 class DegreeLevel(str, Enum):
     BACHELORS = "Bachelors"
     MASTERS = "Masters"
@@ -12,42 +12,63 @@ class DegreeLevel(str, Enum):
 
 class ApplicationStatus(str, Enum):
     FOUND = "Found"
-    ANALYZING = "Analyzing"
-    DRAFTING = "Drafting"
+    PROCESSING = "Processing" # Analyzing/Extracting
+    MATCHED = "Matched"       # Good fit
+    REJECTED = "Rejected"     # Not a fit
+    DRAFTING = "Drafting"     # Generating docs
     COMPLETED = "Completed"
 
-# Base Entity Class
+class MatchConfidence(str, Enum):
+    HIGH = "High"
+    MEDIUM = "Medium"
+    LOW = "Low"
+
+# --- Domain Entities ---
+
 class BaseEntity(BaseModel):
+    """Base class for all persistent entities."""
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     created_at: datetime = Field(default_factory=datetime.now)
-
-# --- Domain Entites ---
+    updated_at: datetime = Field(default_factory=datetime.now)
 
 class StudentProfile(BaseEntity):
     """
     Represents the user/student applying for scholarships.
-    SRP: Handles only student data.
+    SRP: Encapsulates student data and preferences.
     """
     name: str
     email: EmailStr
     target_degree: DegreeLevel
     gpa: float
     major: str
+    target_countries: List[str] = []
     universities_of_interest: List[str] = []
     research_interests: List[str] = []
     achievements: List[str] = []
+    cv_text: Optional[str] = None # For calculating fit/extracting info
 
 class Scholarship(BaseEntity):
     """
     Represents a scholarship opportunity.
+    Contains both raw extracted data and analysis results.
     """
     title: str
     provider: str
     description: str
     url: str
     deadline: Optional[datetime] = None
-    eligibility_criteria: Dict[str, Any] = Field(default_factory=dict, description="Structured criteria for matching")
-    benefits: List[str] = []
+    
+    # Eligibility Data (Extracted)
+    eligibility_criteria: Dict[str, Any] = Field(default_factory=dict)
+    min_gpa: Optional[float] = None
+    required_degree: Optional[DegreeLevel] = None
+    target_majors: List[str] = []
+    funding_type: Optional[str] = None # Full, Partial
+    
+    # Match Analysis (Computed by Agent)
+    match_score: float = 0.0 # 0.0 to 1.0
+    match_confidence: MatchConfidence = MatchConfidence.LOW
+    match_reasoning: str = "" # Explanation from LLM why it fits/doesn't fit
     
     def is_expired(self) -> bool:
         if not self.deadline:
@@ -57,10 +78,20 @@ class Scholarship(BaseEntity):
 class ApplicationPackage(BaseEntity):
     """
     Represents the generated output for a specific scholarship application.
+    Computed result of the 'Generation' phase.
     """
     scholarship_id: str
     student_id: str
     status: ApplicationStatus = ApplicationStatus.FOUND
-    sop_draft: Optional[str] = None
+    
+    # Generated Content
+    sop_content: Optional[str] = None
+    cover_letter_content: Optional[str] = None
+    
+    # Action Plan
     checklist: List[str] = []
-    email_drafts: Dict[str, str] = {}
+    missing_documents: List[str] = []
+    
+    # Communication
+    email_drafts: Dict[str, str] = {} # e.g., {'inquiry': '...', 'ref_request': '...'}
+

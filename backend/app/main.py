@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.app.core.config import settings
-# from backend.app.api import endpoints # We will create this next
+from backend.app.api.endpoints import agent
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -18,10 +18,9 @@ if settings.BACKEND_CORS_ORIGINS:
         allow_headers=["*"],
     )
 
+app.include_router(agent.router, prefix="/api/v1/agent", tags=["agent"])
+
 @app.get("/")
 def root():
     return {"message": "Welcome to Scholarship Agent API"}
 
-# Dependency Injection Setup (Simple version for now)
-from backend.app.services.search_service import MockSearchService
-app.state.search_service = MockSearchService()
