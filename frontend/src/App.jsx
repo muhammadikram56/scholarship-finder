@@ -17,47 +17,46 @@ function App() {
     // Domain State
     const [scholarships, setScholarships] = useState([])
 
-    const handleStartAgent = (profile) => {
+    const handleStartAgent = async (profile) => {
         console.log("Starting Agent for:", profile)
-        setAgentState({ status: 'Searching', progress: 10, logs: [{ time: new Date().toLocaleTimeString(), message: 'Agent initialized' }] })
+        setAgentState({ status: 'Initializing', progress: 5, logs: [{ time: new Date().toLocaleTimeString(), message: 'Sending request to agent...' }] })
 
-        // Simulation of Agent Workflow
-        setTimeout(() => {
-            setAgentState(prev => ({
-                ...prev,
-                progress: 30,
-                logs: [...prev.logs, { time: new Date().toLocaleTimeString(), message: 'Searching DuckDuckGo for "Masters CS Scholarships"...' }]
-            }))
-        }, 1500)
+        try {
+            const runData = await agentApi.runAgent(profile);
+            const runId = runData.run_id;
 
-        setTimeout(() => {
-            setAgentState(prev => ({
-                ...prev,
-                status: 'Extracting',
-                progress: 60,
-                logs: [...prev.logs, { time: new Date().toLocaleTimeString(), message: 'Found 3 generated URLs. Extracting content...' }]
-            }))
-        }, 3000)
+            // Start Polling
+            const pollInterval = setInterval(async () => {
+                try {
+                    const statusData = await agentApi.getStatus(runId);
 
-        setTimeout(() => {
-            setAgentState(prev => ({
-                ...prev,
-                status: 'Completed',
-                progress: 100,
-                logs: [...prev.logs, { time: new Date().toLocaleTimeString(), message: 'Ranking complete. 2 Matches found.' }]
-            }))
+                    setAgentState(prev => ({
+                        status: statusData.status,
+                        progress: statusData.progress || prev.progress,
+                        logs: statusData.logs || []
+                    }));
 
-            setScholarships([
-                {
-                    id: '1', title: 'Future Tech Leader Grant', provider: 'Tech World',
-                    description: 'For CS students demonstrating leadership.', deadline: '2025-10-15', match_score: 0.95
-                },
-                {
-                    id: '2', title: 'Global Science Award', provider: 'Science Daily',
-                    description: 'Research grant for international students.', deadline: '2025-12-01', match_score: 0.85
+                    if (statusData.status === 'Completed') {
+                        clearInterval(pollInterval);
+                        setScholarships(statusData.scholarships || []);
+                    } else if (statusData.status === 'Failed') {
+                        clearInterval(pollInterval);
+                        alert(`Agent failed: ${statusData.error}`);
+                    }
+                } catch (err) {
+                    console.error("Polling Error:", err);
+                    clearInterval(pollInterval);
                 }
-            ])
-        }, 4500)
+            }, 2000); // Poll every 2 seconds
+
+        } catch (error) {
+            console.error("Failed to start agent:", error);
+            setAgentState(prev => ({
+                ...prev,
+                status: 'Error',
+                logs: [...prev.logs, { time: new Date().toLocaleTimeString(), message: 'Failed to start agent.' }]
+            }));
+        }
     }
 
     return (

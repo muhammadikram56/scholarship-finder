@@ -12,3 +12,4 @@ beautifulsoup4
 requests
 pytest
 httpx
+langchain-openai

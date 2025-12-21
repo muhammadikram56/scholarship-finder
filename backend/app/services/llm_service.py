@@ -1,22 +1,20 @@
 from typing import Dict, Any
 import json
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain.prompts import PromptTemplate
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import PromptTemplate
 from backend.app.agent.interfaces import ILLMService
 from backend.app.core.config import settings
 
-class GeminiLLMService(ILLMService):
+class OpenAILLMService(ILLMService):
     def __init__(self):
-        # Initialize Gemini with API Key from settings
-        # Ensure GOOGLE_API_KEY is set in environment or .env
-        if not settings.GOOGLE_API_KEY:
-            print("WARNING: GOOGLE_API_KEY not found. LLM calls will fail.")
+        # Initialize OpenAI with API Key from settings
+        if not settings.OPENAI_API_KEY:
+            print("WARNING: OPENAI_API_KEY not found. LLM calls will fail.")
             
-        self.llm = ChatGoogleGenerativeAI(
-            model="gemini-pro",
+        self.llm = ChatOpenAI(
+            model="gpt-4o",
             temperature=0.7,
-            google_api_key=settings.GOOGLE_API_KEY,
-            convert_system_message_to_human=True
+            api_key=settings.OPENAI_API_KEY
         )
 
     def generate(self, prompt_text: str) -> str:
@@ -28,7 +26,7 @@ class GeminiLLMService(ILLMService):
 
     def extract_json(self, content: str, schema_description: Dict) -> Dict:
         """
-        Uses Gemini to extract structured JSON from text.
+        Uses OpenAI to extract structured JSON from text.
         """
         prompt = f"""
         You are a data extraction assistant.

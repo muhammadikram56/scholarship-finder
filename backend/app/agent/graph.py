@@ -2,7 +2,7 @@ from langgraph.graph import StateGraph, END
 from backend.app.agent.state import AgentState
 from backend.app.agent.nodes import AgentNodes
 from backend.app.agent.tools import MockSearchTool, SimpleScraperTool
-from backend.app.services.llm_service import GeminiLLMService
+from backend.app.services.llm_service import OpenAILLMService
 
 def create_scholarship_agent_graph():
     """
@@ -12,7 +12,7 @@ def create_scholarship_agent_graph():
     # In a real app, use Dependency Injection container
     search_tool = MockSearchTool() 
     scraper_tool = SimpleScraperTool()
-    llm_service = GeminiLLMService()
+    llm_service = OpenAILLMService()
     
     nodes = AgentNodes(search_tool, scraper_tool, llm_service)
     
